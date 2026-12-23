@@ -8,7 +8,8 @@
 #          Datastream, runs Phase 1 (deletes ON) and Phase 2 (deletes OFF), and
 #          asserts event counts.
 # Usage:   ./01-cdc-simulation-undelete.sh [REGION] [SUFFIX]
-#          SUFFIX=<SUFFIX> ./01-cdc-simulation-undelete.sh   # resume a run
+#          ./01-cdc-simulation-undelete.sh <SUFFIX>          # resume by suffix
+#          NEW_RUN=1 ./01-cdc-simulation-undelete.sh [REGION] # force new run
 # Regions: asia-southeast1 (default) | asia-southeast2 | us-central1
 # ==============================================================================
 set -euo pipefail
@@ -17,8 +18,34 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=common.sh
 source "${SCRIPT_DIR}/common.sh"
 
-REGION_ARG="${1:-}"
-SUFFIX_ARG="${2:-${SUFFIX:-}}"
+REGION_ARG=""
+SUFFIX_ARG="${SUFFIX:-}"
+
+# Accept either: [REGION] [SUFFIX] or [<SUFFIX>] (matches 02/03/04 arg order)
+if [[ $# -ge 1 ]]; then
+  case "$1" in
+    asia-southeast1|asia-southeast2|us-central1)
+      REGION_ARG="$1"
+      SUFFIX_ARG="${2:-$SUFFIX_ARG}"
+      ;;
+    *)
+      SUFFIX_ARG="$1"
+      REGION_ARG="${2:-}"
+      ;;
+  esac
+fi
+
+# Auto-resume the most recent local state file when no SUFFIX is passed
+# (prevents accidentally creating a duplicate Cloud SQL instance on re-run).
+if [[ -z "$SUFFIX_ARG" && "${NEW_RUN:-0}" != "1" ]]; then
+  LATEST_STATE="$(ls -1t "${SCRIPT_DIR}"/.state-*.env 2>/dev/null | head -n 1 || true)"
+  if [[ -n "$LATEST_STATE" ]]; then
+    SUFFIX_ARG="$(basename "$LATEST_STATE")"
+    SUFFIX_ARG="${SUFFIX_ARG#.state-}"
+    SUFFIX_ARG="${SUFFIX_ARG%.env}"
+    echo "==> Found existing state file '$(basename "$LATEST_STATE")' — auto-resuming SUFFIX=${SUFFIX_ARG} (set NEW_RUN=1 to force a brand-new run)"
+  fi
+fi
 
 if [[ -n "$SUFFIX_ARG" && -f "$(state_file_path "$SUFFIX_ARG")" ]]; then
   echo "==> Resuming existing run from $(state_file_path "$SUFFIX_ARG")"

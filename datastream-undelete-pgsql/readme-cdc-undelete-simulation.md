@@ -28,8 +28,8 @@ Verify in GCP that altering a PostgreSQL publication to exclude `delete` works l
 * **Local state & temp files:** `.state-<SUFFIX>.env` (`chmod 600`, gitignored), `/tmp/pg_source_config_<SUFFIX>.json`, `/tmp/bq_dest_config_<SUFFIX>.json`
 
 **How to pass it:**
-* **New run:** omit it to auto-generate, or provide your own via `SUFFIX=dev1 ./01-cdc-simulation-undelete.sh` (or `./01-cdc-simulation-undelete.sh asia-southeast1 dev1`).
-* **Resume a failed run:** pass the same `SUFFIX` to `01-cdc-simulation-undelete.sh` to reload `.state-<SUFFIX>.env` and skip already-created objects.
+* **First run:** omit it to auto-generate, or provide your own via `SUFFIX=dev1 ./01-cdc-simulation-undelete.sh` (or `./01-cdc-simulation-undelete.sh dev1`).
+* **Re-run / resume:** simply run `./01-cdc-simulation-undelete.sh` again—if a `.state-<SUFFIX>.env` file exists locally, it **auto-resumes** the latest run instead of creating a new Cloud SQL instance. To force a brand-new environment while an old one still exists, run `NEW_RUN=1 ./01-cdc-simulation-undelete.sh`.
 * **Follow-up & teardown:** pass `<SUFFIX>` as the first argument to `02`, `03`, and `04` so they auto-load the run's region, IP, and password from `.state-<SUFFIX>.env`.
 
 ## Quick Start
